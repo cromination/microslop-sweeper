@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.local.remove-ms-apps</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>/Library/Application Support/MicroslopSweeper/remove-ms-apps.sh</string>
+    </array>
+
+    <!-- Run at every boot -->
+    <key>RunAtLoad</key>
+    <true/>
+
+    <!-- Run whenever /Applications changes (catches reinstalls right away) -->
+    <key>WatchPaths</key>
+    <array>
+        <string>/Applications</string>
+    </array>
+
+    <!-- And every 5 minutes as a backstop -->
+    <key>StartInterval</key>
+    <integer>300</integer>
+
+    <!-- Don't run more than once every 30 seconds -->
+    <key>ThrottleInterval</key>
+    <integer>30</integer>
+</dict>
+</plist>
