@@ -30,6 +30,8 @@ Written in SwiftUI with a small set of shell scripts. Requires macOS 13
 - **Microsoft AutoUpdate** can be left on, silenced (no background checks or
   pop-ups) or removed.
 - **Notifications** each time something is removed, and an **Activity** log.
+- **The Worst Offenders**: a Wrapped-style story of the Microsoft apps that
+  tried hardest to come back, with interactive charts.
 - **Menu bar icon** with protection status, a quick scan, and shortcuts to
   open or quit the app.
 - **Dismiss Microsoft notifications** closes alerts such as *"Spotlight
@@ -119,6 +121,47 @@ NOTARY_PROFILE=my-notary-profile ./build.sh --dmg
 **Turn Off Protection** stops the background job and turns Microsoft
 AutoUpdate back on. **Activity** shows the log.
 
+### The Worst Offenders
+
+Like Spotify Wrapped, but for Microsoft apps that wouldn't take no for an
+answer. Open it with the **Worst Offenders** button in the window's header,
+**Sweep > The Worst Offenders** (Shift+Cmd+O), or the menu bar icon. Click
+**Next** or press the arrow keys to move through six cards. To go back to the
+main window, click the **✕** in the top-right corner or press Esc (or **Done**
+on the last card):
+
+1. **Intro:** how many times Microsoft tried overall, and how many times a
+   day.
+2. **The Podium:** your top 3, ranked by install attempts, then by noise,
+   with each one's attempts per day.
+3. **Most Persistent:** install attempts per app, as a donut chart, with
+   attempts per day and each app's peak day (its most attempts on one date).
+4. **Most Frequent:** install attempts per day for each app ("2 a day",
+   "comes back every 12 hours"), as rings. The longer the ring, the more often
+   it tried.
+5. **Most Chatty:** alerts closed, extensions and Spotlight importers added,
+   and background wake-ups stopped, as a donut chart.
+6. **Summary:** the totals, attempts per day, and your worst offender. **Save Image…** saves it
+   as a PNG to share.
+
+The charts are interactive: hover a slice or ring to highlight it and see its
+numbers, and click to keep it highlighted. Choose **All Time**, **This Year**
+or **Last 30 Days** at the bottom.
+
+It's built from two records on your Mac. Nothing is sent anywhere:
+
+- **The removal log** (`/var/log/remove-ms-apps.log`): each successful
+  removal counts as an install attempt. An app's attempts per day come from
+  its average time between attempts, so it needs at least two. The overall
+  figure is all attempts divided by the days since the first one in the
+  period. Retries after a failed removal don't
+  count, so a stuck app isn't overcounted.
+- **Alerts closed** (`~/Library/Application Support/MicroslopSweeper/alerts.log`):
+  one line per Microsoft notification closed, with the date and the app's
+  name. This starts with version 1.6, so alerts closed earlier aren't counted.
+
+With no history yet, click **Preview with Sample Data** to see how it looks.
+
 ### The menu bar icon
 
 MicroslopSweeper puts its icon (a broom sweeping two tiles) in the menu bar.
@@ -130,7 +173,8 @@ Click it to:
 - **Quick Scan:** checks for Microsoft apps without opening the window. The
   menu reopens with the result. If blocked apps have come back, **Remove
   Them…** opens the window and asks you to confirm.
-- **Open MicroslopSweeper** or **Quit MicroslopSweeper** (Cmd+Q).
+- **Open MicroslopSweeper**, **The Worst Offenders**, or **Quit
+  MicroslopSweeper** (Cmd+Q).
 
 While the icon is shown, closing the window leaves MicroslopSweeper running in
 the menu bar, not the Dock. To remove the icon, turn off **Show in menu bar**
@@ -260,7 +304,7 @@ Any of these:
 
 All three run the same script, `uninstall.sh`.
 They remove the background job, the scripts and your settings, the log,
-the Accessibility permission and login item, every copy of the app in `/Applications` and `~/Applications`, and turn
+the Accessibility permission, login item and alert history, every copy of the app in `/Applications` and `~/Applications`, and turn
 Microsoft AutoUpdate back on. They also clean up the older **App Sweeper**
 version and the original `install.sh` scripts.
 
@@ -273,7 +317,9 @@ from Microsoft if you want them back.
 ## Project layout
 
 ```
-Sources/     SwiftUI app (MicroslopSweeperApp, SweeperModel, Views)
+Sources/     SwiftUI app: MicroslopSweeperApp, SweeperModel, Views, MenuBar,
+             NotificationSweeper, and Offenders{Data,Charts,View} for
+             The Worst Offenders
 Resources/   helper.sh, remove-ms-apps.sh, launchd plist, logo, icon sets,
              Uninstaller.applescript (the disk image's uninstaller),
              disk image window background

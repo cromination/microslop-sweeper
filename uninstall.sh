@@ -173,8 +173,11 @@ for uid in $(dscl . list /Users UniqueID 2>/dev/null | awk '$2 >= 501 {print $2}
     pkill -u "$uid" -f "MicroslopSweeper.app/Contents/MacOS/" 2>/dev/null && sleep 1
   fi
   sudo -u "$user" defaults delete "$BUNDLE_ID" 2>/dev/null
+  # Alert history kept for "The Worst Offenders"
+  home="$(dscl . -read "/Users/$user" NFSHomeDirectory 2>/dev/null | awk '{print $2}')"
+  [ -n "$home" ] && rm_tree "$home/Library/Application Support/MicroslopSweeper"
 done
-say "Removed Accessibility permission and app preferences"
+say "Removed Accessibility permission, app preferences and alert history"
 
 # ---------------------------------------------------------------------------
 # 5. The app

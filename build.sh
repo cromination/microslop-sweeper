@@ -42,11 +42,23 @@ if ! command -v swiftc >/dev/null 2>&1; then
   exit 1
 fi
 
+# Runs codesign quietly: its routine "replacing existing signature" notes
+# (Apple's tools sign new builds automatically) are hidden, but any real
+# error is shown in full and stops the build.
+quiet_codesign() {
+  local out
+  if ! out="$(codesign "$@" 2>&1)"; then
+    echo "$out"
+    return 1
+  fi
+  printf '%s\n' "$out" | grep -v 'replacing existing signature' | sed '/^$/d' || true
+}
+
 sign() {  # sign <bundle>
   if [ "$SIGN_IDENTITY" = "-" ]; then
-    codesign --force --deep --sign - "$1" >/dev/null
+    quiet_codesign --force --deep --sign - "$1"
   else
-    codesign --force --deep --options runtime --timestamp --sign "$SIGN_IDENTITY" "$1"
+    quiet_codesign --force --deep --options runtime --timestamp --sign "$SIGN_IDENTITY" "$1"
   fi
 }
 
@@ -138,7 +150,15 @@ build_dmg() {
   if [ -d "/Volumes/$VOL" ]; then hdiutil detach "/Volumes/$VOL" -force -quiet || true; fi
 
   hdiutil create -srcfolder "$stage" -volname "$VOL" -fs HFS+ -format UDRW -ov "$rw" -quiet
-  dev="$(hdiutil attach -readwrite -noverify -noautoopen "$rw" | awk '/Apple_HFS/ {print $1; exit}')"
+  # macOS 26 and later print a notice that "hdiutil attach" is deprecated in
+  # favour of "diskutil image attach". It still works, so the notice goes to a
+  # log that's only shown if attaching fails.
+  dev="$(hdiutil attach -readwrite -noverify -noautoopen "$rw" 2>build/attach.log | awk '/Apple_HFS/ {print $1; exit}')"
+  if [ -z "$dev" ]; then
+    echo "Couldn't open the disk image to arrange it:"
+    cat build/attach.log
+    exit 1
+  fi
   mnt="/Volumes/$VOL"
   sleep 1
 
@@ -189,7 +209,7 @@ OSA
   rm -f "$rw"
 
   if [ "$SIGN_IDENTITY" != "-" ]; then
-    codesign --force --timestamp --sign "$SIGN_IDENTITY" "$DMG"
+    quiet_codesign --force --timestamp --sign "$SIGN_IDENTITY" "$DMG"
     if [ -n "$NOTARY_PROFILE" ]; then
       echo "==> Notarizing (this can take a few minutes)"
       xcrun notarytool submit "$DMG" --keychain-profile "$NOTARY_PROFILE" --wait

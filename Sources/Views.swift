@@ -16,11 +16,13 @@ struct ContentView: View {
 
             VStack(spacing: 14) {
                 ScanBar()
+                    .padding(.top, -4)
                 if let banner = model.banner {
                     BannerView(banner: banner)
                 }
+                // Shrinks first when space is short, but never below this
                 AppListCard()
-                    .frame(maxHeight: .infinity)
+                    .frame(minHeight: 170, maxHeight: .infinity)
                 OptionsCard()
             }
             .padding(20)
@@ -31,6 +33,10 @@ struct ContentView: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 12)
         }
+        // The title bar is hidden, so lay the whole window out from its top
+        // edge. (Doing this for the header alone moved the header up but left
+        // its old space empty above the Scan button.)
+        .ignoresSafeArea(.container, edges: .top)
         .background(Color(nsColor: .windowBackgroundColor))
         .overlay {
             if model.isWorking { WorkingOverlay() }
@@ -54,9 +60,16 @@ struct ContentView: View {
 
 struct HeaderView: View {
     @EnvironmentObject var model: SweeperModel
+    @Environment(\.openWindow) private var openWindow
 
     /// Matches the logo's background so the logo sits seamlessly in the band.
     static let bandColor = Color(red: 87 / 255, green: 83 / 255, blue: 80 / 255)
+
+    /// Distance from the top of the window to the header's content. The
+    /// window hides its title bar, so the header measures from the very top
+    /// itself and always clears the close/minimise/zoom buttons, whether or
+    /// not macOS reserves room for them.
+    static let topClearance: CGFloat = 38
 
     var body: some View {
         HStack(spacing: 16) {
@@ -74,17 +87,40 @@ struct HeaderView: View {
                 Text("Find and remove Microsoft apps that keep reinstalling.")
                     .font(.system(size: 12))
                     .foregroundStyle(Color.white.opacity(0.72))
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            .layoutPriority(1)
 
-            Spacer(minLength: 16)
+            Spacer(minLength: 12)
+
+            Button {
+                openWindow(id: "offenders")
+            } label: {
+                // Full label when there's room, just the trophy when there isn't
+                ViewThatFits(in: .horizontal) {
+                    Label("Worst Offenders", systemImage: "trophy.fill")
+                        .fixedSize()
+                    Image(systemName: "trophy.fill")
+                }
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Color.white)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(Capsule().fill(Color.white.opacity(0.14)))
+                .overlay(Capsule().stroke(Color.white.opacity(0.18), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .help("The Worst Offenders: which Microsoft apps tried hardest to come back")
 
             StatusPill(isOn: model.protectionInstalled, detail: model.lastCheckText)
                 .environment(\.colorScheme, .dark)
         }
         .padding(.horizontal, 24)
-        .padding(.top, 10)
+        .padding(.top, Self.topClearance)
         .padding(.bottom, 18)
-        .background(Self.bandColor.ignoresSafeArea(edges: .top))
+        .frame(maxWidth: .infinity)
+        .background(Self.bandColor)
         .alert("Turn off background protection?", isPresented: $model.confirmTurnOff) {
             Button("Turn Off", role: .destructive) {
                 Task { await model.turnOffProtection() }
@@ -470,9 +506,10 @@ struct EmptyStateView: View {
                 .font(.system(size: 12.5))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: 360)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 420)
         }
-        .padding(30)
+        .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

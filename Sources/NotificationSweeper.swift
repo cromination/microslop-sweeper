@@ -220,6 +220,8 @@ final class NotificationSweeper: ObservableObject {
         dismissed.insert(DismissedNote(date: Date(), text: summary), at: 0)
         if dismissed.count > 50 { dismissed.removeLast(dismissed.count - 50) }
         NSLog("MicroslopSweeper closed notification: \(summary)")
+        // Kept for "The Worst Offenders"
+        OffenseLog.recordAlert(texts: texts)
     }
 
     // MARK: Accessibility helpers

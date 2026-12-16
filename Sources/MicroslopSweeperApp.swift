@@ -20,8 +20,12 @@ struct MicroslopSweeperApp: App {
                 .environmentObject(model)
                 .environmentObject(notifications)
                 .environmentObject(settings)
-                .frame(minWidth: 720, idealWidth: 780, minHeight: 640, idealHeight: 720)
+                // Tall enough for the header, all five settings, the install
+                // banner, a usable app list and the footer buttons. macOS
+                // enlarges a smaller saved window to this on launch.
+                .frame(minWidth: 760, idealWidth: 820, minHeight: 750, idealHeight: 800)
         }
+        .defaultSize(width: 820, height: 800)
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentMinSize)
         .commands {
@@ -47,6 +51,11 @@ struct MicroslopSweeperApp: App {
                 }
                 .keyboardShortcut("l", modifiers: .command)
 
+                Button("The Worst Offenders") {
+                    AppDelegate.showOffenders()
+                }
+                .keyboardShortcut("o", modifiers: [.command, .shift])
+
                 Divider()
 
                 Button("Turn Off Background Protection…") {
@@ -58,6 +67,14 @@ struct MicroslopSweeperApp: App {
                 }
             }
         }
+
+        // "The Worst Offenders", a Wrapped-style story in its own window
+        Window("The Worst Offenders", id: "offenders") {
+            OffendersView()
+        }
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 960, height: 700)
+        .windowResizability(.contentMinSize)
     }
 }
 
@@ -73,6 +90,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Set by the main window when it first appears, so the menu bar item
     /// can open a new window after the last one was closed.
     static var openMainWindowAction: OpenWindowAction?
+
+    static func showOffenders() {
+        NSApp.setActivationPolicy(.regular)
+        if let openWindow = openMainWindowAction {
+            openWindow(id: "offenders")
+        } else {
+            showMainWindow()
+        }
+        NSApp.activate(ignoringOtherApps: true)
+    }
 
     static func showMainWindow() {
         NSApp.setActivationPolicy(.regular)

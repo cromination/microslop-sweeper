@@ -139,6 +139,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         // App
         menu.addItem(.separator())
         menu.addItem(action("Open MicroslopSweeper", #selector(openApp), symbol: "macwindow"))
+        menu.addItem(action("The Worst Offenders", #selector(openOffenders), symbol: "trophy"))
         let toggle = action("Dismiss Microsoft Notifications", #selector(toggleNotifications))
         toggle.state = notifications.isEnabled ? .on : .off
         menu.addItem(toggle)
@@ -170,6 +171,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     }
 
     @objc private func openApp() { AppDelegate.showMainWindow() }
+    @objc private func openOffenders() { AppDelegate.showOffenders() }
     @objc private func allowAccessibility() { NotificationSweeper.shared.requestPermission() }
     @objc private func toggleNotifications() { NotificationSweeper.shared.isEnabled.toggle() }
     @objc private func quitApp() { NSApp.terminate(nil) }
